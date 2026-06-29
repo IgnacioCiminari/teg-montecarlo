@@ -1,0 +1,145 @@
+# Feature Specification: TEG/Risk Combat Monte Carlo Simulator
+
+**Feature Branch**: `001-teg-combat-simulator`
+
+**Created**: 2026-06-26
+
+**Status**: Draft
+
+**Input**: User description: "Quiero crear un simulador de combate estilo TEG/Risk usando simulación de Montecarlo. La idea es especificar la cantidad minima y maxima de ejrcitos que va a tener el defensor y el atacante. Tambien hay que especificar la cantidad maxima de dados que se pueden utilizar por lado y la cantidad de dados extra que puede usar el atacante en caso de que duplique la cantidad de ejercitos del defensor. Los dados van a tener una distribución uniforme, se ordenan de menor a mayor antes de compararse y en caso de empate gana el defensor. Los dados extra luego de reordenar no se utilizan"
+
+## Clarifications
+
+### Session 2026-06-26
+- Q: Ámbito del Histograma de Pérdidas y Persistencia → A: Las simulaciones (tanto individuales como por lotes) calculan en memoria los histogramas de ejércitos perdidos (absolutos y porcentajes enteros) para ambos bandos y los guardan en una base de datos. La interfaz de usuario permite seleccionar configuraciones específicas de un lote (ej. 5v5) para visualizar su información detallada.
+- Q: Retención de Datos en Memoria → A: El almacenamiento en memoria (diccionario de simulación) es efímero y retiene únicamente la última simulación realizada. Al iniciar una nueva simulación, se descartan por completo todos los datos previos para evitar el consumo acumulativo de memoria. Las consultas de datos devuelven únicamente los resultados de la simulación activa actual.
+
+## User Scenarios & Testing
+
+### User Story 1 - Single Battle Simulation (Priority: P1)
+
+As a board game strategist, I want to simulate a single combat configuration between an attacker and a defender for a set number of Monte Carlo iterations, so that I can see the precise win probability and army loss expectations.
+
+**Why this priority**: It is the core minimum viable product (MVP) simulation engine. All other features depend on this single-battle resolution engine.
+
+**Independent Test**: Configure a single combat with Attacker = 5, Defender = 3, Max Dice = 3, Extra Dice = 1. Run 10,000 iterations and verify that the simulation returns a valid probability of victory (between 0% and 100%) and consistent average armies lost.
+
+**Acceptance Scenarios**:
+
+1. **Given** an attacker with 5 armies, a defender with 3 armies, maximum 3 dice per side, 1 extra die for 2x ratio, and 10,000 iterations:
+   **When** the simulation is executed:
+   **Then** the output MUST display the Attacker Victory Probability, Defender Victory Probability, average attacker armies lost, and average defender armies lost.
+2. **Given** an attacker with 1 army (minimum):
+   **When** a simulation is attempted:
+   **Then** the system MUST prevent combat and report that the attacker requires at least 2 armies to attack.
+
+---
+
+### User Story 2 - Range Batch Simulation (Priority: P2)
+
+As a game researcher, I want to define a range of attacker and defender armies (minimum to maximum) and run Monte Carlo simulations for all combinations, so that I can analyze a matrix of combat outcomes.
+
+**Why this priority**: Allows large-scale statistical analysis of TEG/Risk rules, which is the primary value of Monte Carlo modeling.
+
+**Independent Test**: Set Attacker range to [3, 5] and Defender range to [2, 3]. Run the simulation and check that it evaluates the 6 combinations (3x2, 3x3, 4x2, 4x3, 5x2, 5x3) and outputs a structured matrix of win probabilities.
+
+**Acceptance Scenarios**:
+
+1. **Given** Attacker range [2, 4] and Defender range [1, 2]:
+   **When** the batch simulation is executed:
+   **Then** the output MUST contain results for exactly 6 distinct combat pairs, and the user MUST be able to select and view the detailed loss distributions for any single combat pair (e.g., 3v2) individually.
+
+---
+
+### User Story 3 - Custom Dice Rules and Seeding (Priority: P3)
+
+As a developer or tester, I want to configure the simulation with a fixed random seed and run it, so that the simulation runs are deterministic and reproducible.
+
+**Why this priority**: Directly aligned with Principle V of the Constitution (Simulation Observability & Reproducibility) to enable testing and auditing of simulator correctness.
+
+**Independent Test**: Run two separate simulations of 10,000 iterations with the same seed (e.g., 42) and verify that the results (victory probability, average losses) are identical.
+
+**Acceptance Scenarios**:
+
+1. **Given** a specific seed value (e.g., 12345) and a combat scenario:
+   **When** two separate simulation runs are performed:
+   **Then** both runs MUST produce exactly identical numerical results.
+
+## Requirements
+
+### Functional Requirements
+
+- **FR-001: Simulation Inputs**:
+  - The system MUST allow configuring the initial army ranges:
+    - Attacker armies: `attacker_min` to `attacker_max` (integers >= 2).
+    - Defender armies: `defender_min` to `defender_max` (integers >= 1).
+  - The system MUST allow configuring the maximum dice per side:
+    - Attacker maximum dice: `attacker_max_dice` (integer >= 1).
+    - Defender maximum dice: `defender_max_dice` (integer >= 1).
+  - The system MUST allow configuring the extra dice for the attacker:
+    - Attacker extra dice: `attacker_extra_dice` (integer >= 0).
+  - The system MUST allow configuring the Monte Carlo iteration count:
+    - Iteration count: `iterations` (integer >= 1, defaulting to 10,000).
+
+- **FR-002: Combat Resolution Logic**:
+  - In each round of a single combat, the number of dice rolled MUST be calculated as follows:
+    - Defender rolls: $N_D = \min(\text{current\_defender\_armies}, \text{defender\_max\_dice})$.
+    - Attacker rolls base: $B_A = \min(\text{current\_attacker\_armies} - 1, \text{attacker\_max\_dice})$.
+    - If $\text{current\_attacker\_armies} \ge 2 \times \text{current\_defender\_armies}$, the attacker rolls $N_A = B_A + \text{attacker\_extra\_dice}$ dice. Otherwise, the attacker rolls $N_A = B_A$ dice.
+  - The system MUST generate random dice rolls for both sides using a uniform distribution between 1 and 6 (inclusive).
+  - The attacker's rolls ($N_A$) and defender's rolls ($N_D$) MUST be independently sorted in ascending order (from lowest to highest).
+  - The system MUST compare the sorted dice pair-by-pair for the first $K = \min(N_A, N_D)$ elements:
+    - For each index $i$ from 0 to $K-1$:
+      - If Attacker Die at index $i$ > Defender Die at index $i$, the defender loses 1 army.
+      - If Attacker Die at index $i$ <= Defender Die at index $i$ (tie or defender higher), the attacker loses 1 army.
+  - Any extra dice at indices >= $K$ MUST NOT be used and MUST be discarded.
+
+- **FR-003: Single Battle Termination**:
+  - A single combat simulation run MUST terminate when:
+    - Defender armies reach 0 (Attacker wins).
+    - Attacker armies reach 1 (Defender wins, as the attacker cannot attack with only 1 army remaining).
+
+- **FR-004: Monte Carlo Aggregation and Histograms**:
+  - The simulator MUST run the combat loop for the configured number of iterations.
+  - The simulator MUST aggregate and output the following metrics for each combat configuration:
+    - Attacker Victory Probability (fraction of runs where defender armies reached 0).
+    - Defender Victory Probability (fraction of runs where attacker armies reached 1).
+    - Mean Attacker armies remaining.
+    - Mean Defender armies remaining.
+    - Average rounds per combat.
+  - The simulator MUST calculate in memory the detailed distribution of armies lost for each side:
+    - **Absolute Histogram**: Count of simulation runs for each possible count of lost armies (attacker losses from 0 to $A-1$, defender losses from 0 to $D$).
+    - **Percentage Histogram**: Percentage frequency (rounded to integer percentages) of simulation runs for each possible count of lost armies.
+
+- **FR-005: Seeding and Reproducibility**:
+  - The system MUST accept an optional integer random seed.
+  - If a seed is provided, all pseudo-random number generator outputs MUST be deterministic based on that seed.
+
+- **FR-006: Persistence & Storage**:
+  - The system MUST store the simulation statistics (including victory probabilities, average losses, and loss histograms) in an in-memory dictionary acting as an ephemeral database.
+  - The in-memory database MUST retain only the single most recent simulation run (whether individual or range batch).
+  - When a new simulation is initiated, the system MUST completely clear the in-memory database beforehand (wiping all old simulation data to prevent memory accumulation).
+  - The database records MUST support querying statistics for individual configurations belonging only to the currently active simulation run.
+
+### Key Entities
+
+- **CombatConfiguration**: Represents the settings for a simulation (min/max armies, max dice, extra dice, iteration count, seed).
+- **BattleState**: Tracks the active army counts of the attacker and defender during a single combat simulation.
+- **RollResult**: Represents the list of rolled and sorted dice for a single combat round.
+- **SimulationResult**: Holds the aggregated statistics (victory probabilities, average losses, average rounds, and loss histograms) for a specific initial army configuration.
+- **BatchResult**: Represents the collection of `SimulationResult` entries for a range sweep.
+
+## Success Criteria
+
+### Measurable Outcomes
+
+- **SC-001**: A batch simulation of a 5x5 army range grid (25 combinations) with 10,000 iterations per grid cell (including histogram calculations) MUST complete execution in under 2 seconds.
+- **SC-002**: Verification of reproducibility: 100% of multiple runs using the same configuration and seed MUST yield identical win probability results to 4 decimal places.
+- **SC-003**: The simulator output MUST contain 0% undefined or NaN values for all output statistics.
+
+## Assumptions
+
+- **Dice faces**: The dice are standard 6-sided dice (values 1 to 6).
+- **Attacker minimum to attack**: The attacker must leave at least 1 army in their territory, meaning they can only attack if they have 2 or more armies.
+- **Uniform distribution**: Random number generation is uniformly distributed from 1 to 6.
+- **Output representation**: The batch result will be presented in a readable matrix or tabular format (e.g., CSV, markdown table, or terminal grid).
