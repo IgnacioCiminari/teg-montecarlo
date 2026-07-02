@@ -64,8 +64,7 @@ Rationale: Montecarlo simulations require statistical verification and determini
 capability.
 
 ## Additional Constraints & Technology Stack
-The codebase stack MUST use lightweight and performant modular libraries that fit statistical and
-probabilistic modeling. Test coverage MUST verify modular boundaries and SOLID conformance.
+The backend codebase stack MUST use Python as the primary programming language. The codebase stack MUST use lightweight and performant modular libraries that fit statistical and probabilistic modeling. Test coverage MUST verify modular boundaries and SOLID conformance.
 
 ## Development Workflow & Architecture Approval
 1. **Spec & Plan Phase**: Document requirements and design folders/flows.
@@ -81,4 +80,4 @@ probabilistic modeling. Test coverage MUST verify modular boundaries and SOLID c
   - **MINOR** bump for adding new principles or sections.
   - **PATCH** bump for clarifications, typos, or minor wording improvements.
 
-**Version**: 1.0.0 | **Ratified**: 2026-06-26 | **Last Amended**: 2026-06-26
+**Version**: 1.1.0 | **Ratified**: 2026-06-26 | **Last Amended**: 2026-07-01

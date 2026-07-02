@@ -41,27 +41,25 @@ This guide outlines how to run the application to validate the core features.
 
 ## Validation Steps
 
-1. **Access the Configuration Page**:
+1. **Access the Simulator Page**:
    - Open `http://localhost:5173` in your browser.
-   - You should see a form to configure a new simulation.
+   - You should see the **Simulador de Combate** dashboard, containing the configuration form on the left.
 
 2. **Run a Single Battle (US1)**:
-   - Set Attacker range to [5, 5] and Defender range to [3, 3].
-   - Ensure Max Dice is 3 and Iterations is 10000.
-   - Click "Run Simulation".
-   - You should be redirected to the **Statistics Page** showing the overall summary of the batch.
-   - Click on the specific `5v3` combat row to navigate to the **Combat Graphics Page**.
-   - Verify that the detailed loss histograms (percentages and absolute counts) are visualized correctly.
+   - Enter Attacker = `5` and Defender = `3` under configuration.
+   - Set Combates (Iteraciones) = `100` and Batallas a muerte = `100` (yielding 10,000 total iterations).
+   - Set Máx. por bando = `3` and Dados Extra (Atacante) = `1`.
+   - Click "Iniciar Batalla".
+   - Toast notifications will appear, and the right side of the page will immediately populate with the battle results, showing the win percentages, average losses, and details.
 
-3. **Run a Batch Sweep (US2)**:
-   - Go back to the **Configuration Page**.
-   - Set Attacker range to [3, 5] and Defender range to [2, 3].
-   - Click "Run Simulation".
-   - You should see 6 configurations on the **Statistics Page**.
-   - Verify you can easily switch between them, and the navigation keeps you in the context of the selected combat configuration whether you are in the statistics view or the graphics view.
+3. **View Graphics and Histograms (US1/US2)**:
+   - Navigate to the **Análisis Gráfico** page (via navigation links).
+   - Verify that the global win probability bar displays the visual split between attacker and defender wins.
+   - Look at the **Histograma de Pérdidas Parciales (%)**. Use the tabs to toggle between "Atacante" and "Defensor" views.
+   - Confirm that the chart filters out the total wipeout cases (the maximum losses) to highlight only the partial loss frequencies of the winning scenarios.
 
 4. **Verify Reproducibility (US3)**:
-   - Run a simulation using a specific seed (e.g., `42`).
+   - Use the backend API endpoints `/api/v1/simulations` to run a simulation using a specific seed (e.g., `"seed": 42`).
    - Note the resulting win probabilities.
-   - Run another simulation using the exact same parameters and seed (which will clear the previous run and store the new one).
+   - Run another simulation using the exact same parameters and seed.
    - Verify that the new results are identical to the first run to 4 decimal places.

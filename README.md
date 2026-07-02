@@ -33,6 +33,24 @@ npm run dev
 ### 3. Open the App
 Navigate to `http://localhost:5173` in your browser.
 
+## Run with Docker Compose
+
+If you prefer to run the application using Docker, a configuration is provided to spin up both the frontend and the backend automatically.
+
+### 1. Build and Start the Containers
+Run the following command at the root of the project:
+```bash
+docker compose up --build
+```
+
+This will:
+- Build the backend using `python:3.12-slim` (using `uv` to install dependencies system-wide).
+- Build the frontend using `node:20-alpine` and serve it using `nginx:alpine` (port `8080`).
+- Wait for the backend health check to pass before starting the frontend container.
+
+### 2. Open the App
+Navigate to `http://localhost:8080` in your browser.
+
 ## Features
 - **Range Simulations**: Test up to 100 scenarios at once (e.g. 1-10 attackers vs 1-10 defenders).
 - **Fast execution**: 10,000 iterations per scenario evaluated simultaneously with Vectorized NumPy logic.

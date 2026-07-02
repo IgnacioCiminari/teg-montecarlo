@@ -9,14 +9,23 @@ app = FastAPI(
 
 from src.api.simulations import router as simulations_router
 
-# Configure CORS for local frontend development
+import os
+
+# Configure CORS
+cors_origins_str = os.getenv(
+    "CORS_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://localhost,http://127.0.0.1:8080"
+)
+cors_origins = [origin.strip() for origin in cors_origins_str.split(",") if origin.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 app.include_router(simulations_router, prefix="/api/v1/simulations")
 

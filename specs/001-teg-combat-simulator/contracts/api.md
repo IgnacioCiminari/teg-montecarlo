@@ -10,50 +10,51 @@
 
 Triggers a new Monte Carlo simulation batch. This operation clears any previously stored simulation run from memory.
 
-**Request Body** (`CombatConfiguration`):
+**Request Body** (`SimulationConfig`):
 ```json
 {
-  "attacker_min": 3,
-  "attacker_max": 5,
-  "defender_min": 2,
-  "defender_max": 3,
-  "attacker_max_dice": 3,
-  "defender_max_dice": 3,
-  "attacker_extra_dice": 1,
-  "iterations": 10000,
+  "min_attackers": 5,
+  "max_attackers": 5,
+  "min_defenders": 3,
+  "max_defenders": 3,
+  "max_dice_per_side": 3,
+  "extra_dice_for_attacker": 1,
+  "num_simulations": 10000,
   "seed": 42
 }
 ```
 
 **Response** (200 OK):
-Returns the complete detailed results (`BatchResult`) for the newly executed simulation.
+Returns the complete detailed results (`SimulationResult`) for the newly executed simulation.
 ```json
 {
   "config": {
-    "attacker_min": 3,
-    "attacker_max": 5,
-    "defender_min": 2,
-    "defender_max": 3,
-    "attacker_max_dice": 3,
-    "defender_max_dice": 3,
-    "attacker_extra_dice": 1,
-    "iterations": 10000,
+    "min_attackers": 5,
+    "max_attackers": 5,
+    "min_defenders": 3,
+    "max_defenders": 3,
+    "max_dice_per_side": 3,
+    "extra_dice_for_attacker": 1,
+    "num_simulations": 10000,
     "seed": 42
   },
-  "timestamp": "2026-06-26T18:00:00Z",
-  "results": [
+  "total_scenarios": 1,
+  "scenarios": [
     {
-      "attacker_start": 3,
-      "defender_start": 2,
-      "attacker_win_prob": 0.6543,
-      "defender_win_prob": 0.3457,
-      "avg_attacker_remaining": 1.2,
-      "avg_defender_remaining": 0.4,
-      "avg_rounds": 2.1,
-      "attacker_loss_histogram_abs": { "0": 1200, "1": 3400, "2": 5400 },
-      "defender_loss_histogram_abs": { "0": 1000, "1": 2000, "2": 7000 },
-      "attacker_loss_histogram_pct": { "0": 12, "1": 34, "2": 54 },
-      "defender_loss_histogram_pct": { "0": 10, "1": 20, "2": 70 }
+      "attackers": 5,
+      "defenders": 3,
+      "stats": {
+        "attacker_wins": 6543,
+        "defender_wins": 3457,
+        "attacker_win_percentage": 65.43,
+        "avg_attackers_lost": 1.25,
+        "avg_defenders_lost": 2.15,
+        "avg_turns": 2.1,
+        "attackers_lost_histogram": { "0": 1200, "1": 3400, "2": 5400 },
+        "attackers_lost_percentages": { "0": 12.0, "1": 34.0, "2": 54.0 },
+        "defenders_lost_histogram": { "0": 1000, "1": 2000, "2": 7000 },
+        "defenders_lost_percentages": { "0": 10.0, "1": 20.0, "2": 70.0 }
+      }
     }
   ]
 }
@@ -69,30 +70,32 @@ Retrieves the detailed results of the single active simulation run currently sto
 ```json
 {
   "config": {
-    "attacker_min": 3,
-    "attacker_max": 5,
-    "defender_min": 2,
-    "defender_max": 3,
-    "attacker_max_dice": 3,
-    "defender_max_dice": 3,
-    "attacker_extra_dice": 1,
-    "iterations": 10000,
+    "min_attackers": 5,
+    "max_attackers": 5,
+    "min_defenders": 3,
+    "max_defenders": 3,
+    "max_dice_per_side": 3,
+    "extra_dice_for_attacker": 1,
+    "num_simulations": 10000,
     "seed": 42
   },
-  "timestamp": "2026-06-26T18:00:00Z",
-  "results": [
+  "total_scenarios": 1,
+  "scenarios": [
     {
-      "attacker_start": 3,
-      "defender_start": 2,
-      "attacker_win_prob": 0.6543,
-      "defender_win_prob": 0.3457,
-      "avg_attacker_remaining": 1.2,
-      "avg_defender_remaining": 0.4,
-      "avg_rounds": 2.1,
-      "attacker_loss_histogram_abs": { "0": 1200, "1": 3400, "2": 5400 },
-      "defender_loss_histogram_abs": { "0": 1000, "1": 2000, "2": 7000 },
-      "attacker_loss_histogram_pct": { "0": 12, "1": 34, "2": 54 },
-      "defender_loss_histogram_pct": { "0": 10, "1": 20, "2": 70 }
+      "attackers": 5,
+      "defenders": 3,
+      "stats": {
+        "attacker_wins": 6543,
+        "defender_wins": 3457,
+        "attacker_win_percentage": 65.43,
+        "avg_attackers_lost": 1.25,
+        "avg_defenders_lost": 2.15,
+        "avg_turns": 2.1,
+        "attackers_lost_histogram": { "0": 1200, "1": 3400, "2": 5400 },
+        "attackers_lost_percentages": { "0": 12.0, "1": 34.0, "2": 54.0 },
+        "defenders_lost_histogram": { "0": 1000, "1": 2000, "2": 7000 },
+        "defenders_lost_percentages": { "0": 10.0, "1": 20.0, "2": 70.0 }
+      }
     }
   ]
 }
@@ -102,6 +105,6 @@ Retrieves the detailed results of the single active simulation run currently sto
 Returned if no simulation run has been executed since the application started.
 ```json
 {
-  "detail": "No active simulation found."
+  "detail": "No active simulation found"
 }
 ```

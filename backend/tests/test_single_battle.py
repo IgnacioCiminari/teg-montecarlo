@@ -17,6 +17,7 @@ def test_run_simulation():
         "max_defenders": 5,
         "max_dice_per_side": 3,
         "extra_dice_for_attacker": 0,
+        "num_simulations": 10000,
         "seed": None
     }
     response = client.post("/api/v1/simulations", json=payload)
